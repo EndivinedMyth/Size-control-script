@@ -1,0 +1,287 @@
+--[[
+    Script de Controle de Tamanho para Arceus X
+    Tema: Vermelho e Preto
+    Autor: Assistente AI
+    Data: 2024
+--]]
+
+if not game:IsLoaded() then
+    game.Loaded:Wait()
+end
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+
+-- Configurações
+local MIN_SIZE = 0.2
+local MAX_SIZE = 5.0
+local DEFAULT_SIZE = 1.0
+
+-- Variáveis
+local currentSize = DEFAULT_SIZE
+local guiVisible = true
+
+-- Função para criar elementos da GUI
+local function createElement(className, properties)
+    local element = Instance.new(className)
+    for property, value in pairs(properties) do
+        element[property] = value
+    end
+    return element
+end
+
+-- Criar a GUI
+local ScreenGui = createElement("ScreenGui", {
+    Name = "SizeControlGUI",
+    ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    ResetOnSpawn = false
+})
+
+local MainFrame = createElement("Frame", {
+    Size = UDim2.new(0, 350, 0, 280),
+    Position = UDim2.new(0.5, -175, 0.5, -140),
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    BackgroundColor3 = Color3.fromRGB(20, 20, 20),
+    BorderColor3 = Color3.fromRGB(150, 0, 0),
+    BorderSizePixel = 2
+})
+
+local UICorner = createElement("UICorner", {
+    CornerRadius = UDim.new(0, 12)
+})
+UICorner.Parent = MainFrame
+
+-- Título
+local Title = createElement("TextLabel", {
+    Size = UDim2.new(1, 0, 0, 50),
+    Position = UDim2.new(0, 0, 0, 0),
+    BackgroundColor3 = Color3.fromRGB(150, 0, 0),
+    TextColor3 = Color3.fromRGB(255, 255, 255),
+    Text = "🔍 CONTROLE DE TAMANHO",
+    Font = Enum.Font.GothamBold,
+    TextSize = 20,
+    TextStrokeTransparency = 0.8
+})
+
+local TitleCorner = createElement("UICorner", {
+    CornerRadius = UDim.new(0, 12)
+})
+TitleCorner.Parent = Title
+Title.Parent = MainFrame
+
+-- Display do tamanho atual
+local SizeLabel = createElement("TextLabel", {
+    Size = UDim2.new(1, 0, 0, 30),
+    Position = UDim2.new(0, 0, 0, 60),
+    BackgroundTransparency = 1,
+    TextColor3 = Color3.fromRGB(255, 255, 255),
+    Text = "Tamanho: 1.0x",
+    Font = Enum.Font.Gotham,
+    TextSize = 18
+})
+SizeLabel.Parent = MainFrame
+
+-- Slider
+local SizeSlider = createElement("Slider", {
+    Size = UDim2.new(0.85, 0, 0, 40),
+    Position = UDim2.new(0.075, 0, 0, 100),
+    BackgroundColor3 = Color3.fromRGB(40, 40, 40),
+    BorderColor3 = Color3.fromRGB(100, 0, 0),
+    BorderSizePixel = 1,
+    MinValue = MIN_SIZE,
+    MaxValue = MAX_SIZE,
+    Value = DEFAULT_SIZE
+})
+
+local SliderCorner = createElement("UICorner", {
+    CornerRadius = UDim.new(0, 12)
+})
+SliderCorner.Parent = SizeSlider
+SizeSlider.FillColor = Color3.fromRGB(200, 0, 0)
+SizeSlider.Parent = MainFrame
+
+-- Labels do slider
+local MinLabel = createElement("TextLabel", {
+    Size = UDim2.new(0, 40, 0, 25),
+    Position = UDim2.new(0.075, 0, 0, 145),
+    BackgroundTransparency = 1,
+    TextColor3 = Color3.fromRGB(200, 200, 200),
+    Text = "0.2x",
+    Font = Enum.Font.Gotham,
+    TextSize = 14
+})
+MinLabel.Parent = MainFrame
+
+local MaxLabel = createElement("TextLabel", {
+    Size = UDim2.new(0, 40, 0, 25),
+    Position = UDim2.new(0.825, 0, 0, 145),
+    BackgroundTransparency = 1,
+    TextColor3 = Color3.fromRGB(200, 200, 200),
+    Text = "5.0x",
+    Font = Enum.Font.Gotham,
+    TextSize = 14
+})
+MaxLabel.Parent = MainFrame
+
+-- Botões
+local ResetButton = createElement("TextButton", {
+    Size = UDim2.new(0.6, 0, 0, 45),
+    Position = UDim2.new(0.2, 0, 0, 180),
+    BackgroundColor3 = Color3.fromRGB(150, 0, 0),
+    TextColor3 = Color3.fromRGB(255, 255, 255),
+    Text = "🔄 Resetar",
+    Font = Enum.Font.GothamBold,
+    TextSize = 18
+})
+
+local ResetCorner = createElement("UICorner", {
+    CornerRadius = UDim.new(0, 8)
+})
+ResetCorner.Parent = ResetButton
+ResetButton.Parent = MainFrame
+
+local ToggleButton = createElement("TextButton", {
+    Size = UDim2.new(0.6, 0, 0, 45),
+    Position = UDim2.new(0.2, 0, 0, 235),
+    BackgroundColor3 = Color3.fromRGB(50, 50, 50),
+    TextColor3 = Color3.fromRGB(255, 255, 255),
+    Text = "👁️ Ocultar",
+    Font = Enum.Font.Gotham,
+    TextSize = 18
+})
+
+local ToggleCorner = createElement("UICorner", {
+    CornerRadius = UDim.new(0, 8)
+})
+ToggleCorner.Parent = ToggleButton
+ToggleButton.Parent = MainFrame
+
+-- Botão flutuante
+local FloatingButton = createElement("TextButton", {
+    Size = UDim2.new(0, 60, 0, 60),
+    Position = UDim2.new(0, 20, 0.5, -30),
+    BackgroundColor3 = Color3.fromRGB(150, 0, 0),
+    TextColor3 = Color3.fromRGB(255, 255, 255),
+    Text = "🔍",
+    Font = Enum.Font.GothamBold,
+    TextSize = 24,
+    Visible = false
+})
+
+local FloatingCorner = createElement("UICorner", {
+    CornerRadius = UDim.new(1, 0)
+})
+FloatingCorner.Parent = FloatingButton
+FloatingButton.Parent = ScreenGui
+
+MainFrame.Parent = ScreenGui
+ScreenGui.Parent = player:WaitForChild("PlayerGui")
+
+-- Função para alterar o tamanho
+local function changeSize(newSize)
+    currentSize = newSize
+    
+    if character and humanoid then
+        -- Usar BodyScale para mudar o tamanho (mais eficaz)
+        local bodyScale = character:FindFirstChild("BodyScale") 
+        or Instance.new("BodyScale")
+        bodyScale.Name = "BodyScale"
+        bodyScale.Parent = humanoid.RootPart
+        
+        bodyScale.Scale = Vector3.new(newSize, newSize, newSize)
+        
+        -- Ajustar propriedades do Humanoid
+        humanoid.WalkSpeed = 16 * newSize
+        humanoid.JumpPower = 50 * newSize
+        
+        -- Ajustar tamanho de acessórios
+        for _, accessory in ipairs(character:GetChildren()) do
+            if accessory:IsA("Accessory") then
+                local handle = accessory:FindFirstChild("Handle")
+                if handle then
+                    handle.Size = Vector3.new(1, 1, 1) * newSize
+                end
+            end
+        end
+        
+        SizeLabel.Text = "Tamanho: " .. string.format("%.1f", newSize) .. "x"
+    end
+end
+
+-- Conectar eventos
+SizeSlider.Changed:Connect(function()
+    changeSize(SizeSlider.Value)
+end)
+
+ResetButton.MouseButton1Click:Connect(function()
+    SizeSlider.Value = DEFAULT_SIZE
+    changeSize(DEFAULT_SIZE)
+end)
+
+ToggleButton.MouseButton1Click:Connect(function()
+    guiVisible = not guiVisible
+    MainFrame.Visible = guiVisible
+    FloatingButton.Visible = not guiVisible
+    
+    if guiVisible then
+        ToggleButton.Text = "👁️ Ocultar"
+    else
+        ToggleButton.Text = "👁️ Mostrar"
+    end
+end)
+
+FloatingButton.MouseButton1Click:Connect(function()
+    guiVisible = true
+    MainFrame.Visible = true
+    FloatingButton.Visible = false
+    ToggleButton.Text = "👁️ Ocultar"
+end)
+
+-- Função para detectar toques em qualquer lugar para fechar
+local function setupClickToClose()
+    local closeFrame = createElement("Frame", {
+        Size = UDim2.new(1, 0, 1, 0),
+        BackgroundTransparency = 1,
+        Active = true,
+        Visible = false,
+        ZIndex = 0
+    })
+    closeFrame.Parent = ScreenGui
+    
+    closeFrame.MouseButton1Click:Connect(function()
+        if guiVisible then
+            guiVisible = false
+            MainFrame.Visible = false
+            FloatingButton.Visible = true
+            ToggleButton.Text = "👁️ Mostrar"
+        end
+    end)
+end
+
+setupClickToClose()
+
+-- Atualizar quando o personagem mudar
+player.CharacterAdded:Connect(function(newChar)
+    character = newChar
+    humanoid = character:WaitForChild("Humanoid")
+    changeSize(currentSize)
+end)
+
+-- Inicializar
+changeSize(DEFAULT_SIZE)
+
+-- Notificação de sucesso
+warn("✅ Script de Controle de Tamanho carregado com sucesso!")
+warn("📱 Otimizado para Arceus X e outros executores mobile")
+warn("🎮 Use a GUI para ajustar seu tamanho")
+
+-- Manter o script funcionando
+RunService.Heartbeat:Connect(function()
+    -- Manter a GUI funcional
+end)
